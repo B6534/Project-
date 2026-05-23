@@ -1,0 +1,317 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1feZCV25o_-nBFN67N4dVkjxN-y3xcALIMCM1vXHzeOo/edit?pli=1&gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "n8n",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1feZCV25o_-nBFN67N4dVkjxN-y3xcALIMCM1vXHzeOo/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Employee Name": "={{ $json.name }}",
+            "Status": "={{ $json.intent }}",
+            "Time ": "={{ $now.setZone('Asia/Muscat').toLocaleString() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": " Data ",
+              "displayName": " Data ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Employee Name",
+              "displayName": "Employee Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Time ",
+              "displayName": "Time ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -288,
+        -592
+      ],
+      "id": "20bdf1da-cf01-4056-88af-f666d449ff6b",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleApi": {
+          "id": "0O4maozRtqdpoBdj",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a data extraction bot. Your ONLY job is to output JSON.  If the user says \"check in\" or \"start work\", you MUST set \"intent\": \"attendance\". Extract the user's name for the \"name\" field. JSON format only: {\"intent\": \"...\", \"name\": \"...\", \"response\": \"...\"}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -1216,
+        -656
+      ],
+      "id": "aac71610-d613-4d14-9462-6da2ee069085",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -1296,
+        -432
+      ],
+      "id": "6bd642fa-c7e1-452d-b52f-25114e031d28",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "ChP3SgM242ryPW7A",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6f1b6119-2009-4076-b723-690c2766c640",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "attendance",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -784,
+        -592
+      ],
+      "id": "d628fd55-5f2f-4622-b711-08c90ccf9323",
+      "name": "If"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -784,
+        -304
+      ],
+      "id": "d3bed599-c3a0-4eeb-be64-9439890736e4",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $node[\"Telegram Trigger\"].json[\"message\"][\"chat\"][\"id\"] }}",
+        "text": "=={{ $node[\"AI Agent\"].json[\"response\"] }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -576,
+        -400
+      ],
+      "id": "723dc3b2-f2bc-47c0-87b6-13b0f3849717",
+      "name": "Send a text message",
+      "webhookId": "ed6d33ac-a091-4721-8d80-229c10547f60",
+      "credentials": {
+        "telegramApi": {
+          "id": "VqROyn75NM9uRa2d",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1520,
+        -672
+      ],
+      "id": "e356c719-cb77-4e6c-a30e-82f33ada8a50",
+      "name": "Telegram Trigger",
+      "webhookId": "6a0fa37c-61b8-447e-b837-2e35374d2cbf",
+      "credentials": {
+        "telegramApi": {
+          "id": "VqROyn75NM9uRa2d",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the raw string from the specific input line you provided\nconst rawData = $input.first().json.output;\n\n// Parse the JSON string into a JavaScript object\nconst parsed = JSON.parse(rawData);\n\n// Return the split fields\nreturn [\n  {\n    json: {\n      intent: parsed.intent,\n      name: parsed.name,\n      response: parsed.response\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -544,
+        -608
+      ],
+      "id": "88f4b564-c5c9-45f9-a5c3-1b1b4d7e2723",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ba08367e-e656-4de7-a4c5-1e23e4581c5f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "986b6631c508dc32d377d35cdac43594b563f595f254dbfe7e90c415948a09ee"
+  },
+  "id": "7SSAPo7jYyNbSUmj",
+  "tags": []
+}
